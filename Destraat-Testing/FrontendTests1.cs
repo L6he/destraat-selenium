@@ -234,5 +234,6 @@ namespace Destraat_Testing
             imageUrl.Click();
             imageUrl.SendKeys(dataOfWad[4]);
         }
+
     }
 }
