@@ -1,5 +1,6 @@
 ﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Firefox;
+using OpenQA.Selenium.Support.UI;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -7,7 +8,7 @@ using System.Text;
 namespace Destraat_Testing
 {
     //teha omaduse testcaseordereri jaoks
-    [TestCaseOrderer("Destraat_Testing.PriorityOrderer", "Destraat_Testing")] //ja panna sellele kaks argumenti
+    [TestCaseOrderer("Destraat_Testing.PriorityOrderer", "Destraat-Testing")] //ja panna sellele kaks argumenti
     [assembly: CollectionBehaviour(DisableTestParallelization = true)]
     public class FrontendTests1
     {
@@ -124,6 +125,58 @@ namespace Destraat_Testing
             Assert.Equal(ThisRunGuid, wadNameDetail);
             Assert.Equal(DataOfWad2[1], wadDescriptionDetail);
             Assert.Equal(ThisRunGuid, wadCategoryDetail);
+        }
+
+        [Fact]
+        [Order(4)]
+        public void Should_DeletePreviouslyCreatedWad_WhenWadFound()
+        {
+            bool canAssert = false;
+            //Ülesseade
+            IWebDriver driver = new FirefoxDriver();
+            driver.Url = "http://localhost:5173";
+            Thread.Sleep(2000);
+
+            string idToFind = ThisRunGuid;
+
+            IWebElement navigateToWads = driver.FindElement(By.Id("RL_Wads"));
+            navigateToWads.Click();
+            Thread.Sleep(200);
+            //tegevus
+            IWebElement thisWad = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            thisWad.Click();
+            Thread.Sleep(1000);
+            //kontroll
+            string wadNameDetail = driver.FindElement(By.Id("wadNameDetail")).Text;
+            string wadDescriptionDetail = driver.FindElement(By.Id("wadDescriptionDetail")).Text;
+            string wadCategoryDetail = driver.FindElement(By.Id("wadCategoryDetail")).Text;
+            bool isFound = false;
+            if (wadNameDetail == ThisRunGuid && wadDescriptionDetail == DataOfWad2[1] && wadCategoryDetail == ThisRunGuid)
+            {
+                canAssert = true;
+
+                IWebElement DeleteThis = driver.FindElement(By.Id("DeleteWad"));
+                DeleteThis.Click();
+                WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromSeconds(1));
+                IAlert alert = wait.Until(d => d.SwitchTo().Alert());
+                Thread.Sleep(2000);
+                alert.Accept();
+                Thread.Sleep(1000);
+                var elementes = driver.FindElements(By.TagName("button"));
+                foreach (IWebElement driverItem in elementes)
+                {
+                    if (driverItem.Text == ThisRunGuid)
+                    {
+                        isFound = true;
+                        break;
+                    }
+                }
+            }
+
+            //ässört
+            Assert.True(canAssert);
+            Assert.False(isFound);
+            driver.Quit();
         }
 
         private void ClearWadData(IWebDriver driver)
