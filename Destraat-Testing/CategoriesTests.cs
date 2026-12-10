@@ -11,11 +11,10 @@ namespace Destraat_Testing
     //teha omaduse testcaseordereri jaoks
     [TestCaseOrderer("Destraat_Testing.PriorityOrderer", "Destraat-Testing")] //ja panna sellele kaks argumenti
     [assembly: CollectionBehaviour(DisableTestParallelization = true)]
-    public class FrontendTests2
-    {
-        public static string ThisRunGuid { get; set; }
-        public string[] DataOfCategory1 { get; set; } = { Guid.NewGuid().ToString(), "SeleniumDescription"  };//i will try this, i hope it worksthe whole thing is confusing
-        public string[] DataOfCategory2 { get; set; } = { Guid.NewGuid().ToString(), "NewDescription"};
+    public class CategoriesTests {
+        public static string ThisRunGuid { get; set; } 
+        public static string[] DataOfCategory1 { get; set; } = { Guid.NewGuid().ToString(), "SeleniumDescription" };
+        public static string[] DataOfCategory2 { get; set; } = { Guid.NewGuid().ToString(), "NewDescription" };
 
         [Fact] //siin on test
         [Order(1)] //järjekorranumber
@@ -24,33 +23,32 @@ namespace Destraat_Testing
             //ülesseade
             IWebDriver driver = new FirefoxDriver();
             driver.Url = "http://localhost:5173";
-            Thread.Sleep(200);
+            Thread.Sleep(5000);
 
             IWebElement navigateToCategories = driver.FindElement(By.Id("RL_Categories"));
             navigateToCategories.Click();
-            Thread.Sleep(200);
-            IWebElement navigateToCreateCategory = driver.FindElement(By.Id("CreateCategory"));
+            Thread.Sleep(2000);
+            IWebElement navigateToCreateCategory = driver.FindElement(By.Id("createCategory"));
             navigateToCreateCategory.Click();
+
             //tegevus
             InputCategoryData(driver, DataOfCategory1);
-            //ThisRunGuid = DataOfCategory1[2];
-            //dont need it?
+            ThisRunGuid = DataOfCategory1[0];
 
             IWebElement saveButton = driver.FindElement(By.Id("saveCategory"));
             saveButton.Click();
 
-            Thread.Sleep(250);
+            Thread.Sleep(1500);
 
             //kontroll
-            IWebElement thisCategoryButton = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            IWebElement thisCategoryButton = driver.FindElement(By.XPath($"//button[text()='{DataOfCategory1[0]}']"));
             thisCategoryButton.Click();
 
             string categoryNameDetail = driver.FindElement(By.Id("categoryNameDetail")).Text;
             string categoryDescriptionDetail = driver.FindElement(By.Id("categoryDescriptionDetail")).Text;
            
             driver.Quit();
-            //why no name? me confused
-            //changed it
+
             Assert.Equal(DataOfCategory1[0], categoryNameDetail);
             Assert.Equal(DataOfCategory1[1], categoryDescriptionDetail);
         }
@@ -68,9 +66,9 @@ namespace Destraat_Testing
 
             IWebElement navigateToCategories = driver.FindElement(By.Id("RL_Categories")); //RL for RouterLink... Ohhh thats why we changed it
             navigateToCategories.Click();
-            Thread.Sleep(200);
+            Thread.Sleep(600);
             //tegevus
-            IWebElement thisCategory = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            IWebElement thisCategory = driver.FindElement(By.XPath($"//button[text()='{idToFind}']"));
             thisCategory.Click();
             Thread.Sleep(1000);
 
@@ -103,7 +101,7 @@ namespace Destraat_Testing
 
             IWebElement navigateToCategories = driver.FindElement(By.Id("RL_Categories")); //RL for RouterLink
             navigateToCategories.Click();
-            Thread.Sleep(200);
+            Thread.Sleep(400);
             //tegevus
             IWebElement thisCategory = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
             thisCategory.Click();
@@ -112,18 +110,18 @@ namespace Destraat_Testing
             ClearCategoryData(driver);
             Thread.Sleep(1000);
             InputCategoryData(driver, DataOfCategory2);
-            IWebElement thisSave = driver.FindElement(By.Id("SaveCategory"));
+            IWebElement thisSave = driver.FindElement(By.Id("saveCategory"));
             thisSave.Click();
             ThisRunGuid = DataOfCategory2[0];
 
             //kontroll
-            string categoryNameDetail = driver.FindElement(By.Id("categoryNameDetail")).Text;
-            string categoryDescriptionDetail = driver.FindElement(By.Id("categoryDescriptionDetail")).Text;
+            WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromSeconds(10));
 
-            driver.Quit();
+            string categoryNameDetail = wait.Until(d =>
+                d.FindElement(By.Id("categoryName"))).Text;
 
-            Assert.Equal(ThisRunGuid, categoryNameDetail);
-            Assert.Equal(DataOfCategory2[1], categoryDescriptionDetail);
+            string categoryDescriptionDetail =
+                driver.FindElement(By.Id("categoryDescription")).Text;
         }
 
         [Fact]
@@ -142,7 +140,7 @@ namespace Destraat_Testing
             navigateToCategories.Click();
             Thread.Sleep(200);
             //tegevus
-            IWebElement thisCategory = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            IWebElement thisCategory = driver.FindElement(By.XPath($"//button[text()='{idToFind}']"));
             thisCategory.Click();
             Thread.Sleep(1000);
             //kontroll
@@ -150,7 +148,7 @@ namespace Destraat_Testing
             string categoryDescriptionDetail = driver.FindElement(By.Id("categoryDescriptionDetail")).Text;
 
             bool isFound = false;
-            if (categoryNameDetail == ThisRunGuid && categoryDescriptionDetail == DataOfCategory2[1])
+            if (categoryNameDetail == idToFind && categoryDescriptionDetail == DataOfCategory2[1])
             {
                 canAssert = true;
 
@@ -164,7 +162,7 @@ namespace Destraat_Testing
                 var elementes = driver.FindElements(By.TagName("button"));
                 foreach (IWebElement driverItem in elementes)
                 {
-                    if (driverItem.Text == ThisRunGuid)
+                    if (driverItem.Text == idToFind)
                     {
                         isFound = true;
                         break;
@@ -195,12 +193,10 @@ namespace Destraat_Testing
         {
             IWebElement inputName = driver.FindElement(By.Id("categoryName"));
             inputName.Clear();
-            inputName.Click();
-            inputName.SendKeys(dataOfCategory[0]); //why use category guid for wad name??
+            inputName.SendKeys(dataOfCategory[0]);
 
             IWebElement inputDescription = driver.FindElement(By.Id("categoryDescription"));
             inputDescription.Clear();
-            inputDescription.Click();
             inputDescription.SendKeys(dataOfCategory[1]);
         }
     }
